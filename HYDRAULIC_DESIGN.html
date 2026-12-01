@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydraulics Calculator – Bridge (IRC:78 Scour, Grip &amp; Approach Inputs)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #f4f1eb;
+    --paper: #fffef9;
+    --ink: #1a1a1a;
+    --ink2: #3a3a3a;
+    --accent: #1a4a7a;
+    --accent2: #c8392b;
+    --anim: #1b7f4b;
+    --border: #b0a898;
+    --grid: #e8e4dc;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); font-family: var(--sans); color: var(--ink); min-height: 100vh; }
+
+  .site-header {
+    background: var(--accent); color: #fff; padding: 18px 32px;
+    display: flex; align-items: center; gap: 16px; border-bottom: 3px solid #0d2f52;
+  }
+  .site-header .logo { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -1px; }
+  .site-header .sub { font-size: 12px; opacity: .7; font-weight: 300; letter-spacing: 2px; text-transform: uppercase; }
+
+  .layout { display: grid; grid-template-columns: 440px 1fr; min-height: calc(100vh - 64px); }
+
+  .input-panel {
+    background: var(--paper); border-right: 2px solid var(--border); padding: 24px 20px;
+    overflow-y: auto; max-height: calc(100vh - 64px); position: sticky; top: 0;
+  }
+  .panel-title {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent);
+    letter-spacing: 3px; text-transform: uppercase; margin-bottom: 16px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-group {
+    margin-bottom: 18px; padding: 14px; background: var(--bg);
+    border: 1px solid var(--grid); border-radius: 2px;
+  }
+  .section-group h3 {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent2); margin-bottom: 12px; font-weight: 600;
+  }
+  .field-row {
+    display: grid; grid-template-columns: 1fr 95px 55px; gap: 6px;
+    align-items: center; margin-bottom: 7px;
+  }
+  .field-row label { font-size: 12px; color: var(--ink2); line-height: 1.3; }
+  .field-row input, .field-row select {
+    font-family: var(--mono); font-size: 12px; padding: 5px 7px;
+    border: 1px solid var(--border); background: var(--paper); color: var(--ink);
+    border-radius: 1px; text-align: right;
+  }
+  .field-row input:focus, .field-row select:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .field-row .unit { font-family: var(--mono); font-size: 10px; color: #888; text-align: center; }
+
+  .chk-row {
+    display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 4px; font-size: 11.5px; color: var(--ink2); cursor: pointer; line-height: 1.35;
+  }
+  .chk-row input[type="checkbox"] { width: 15px; height: 15px; margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+
+  .comp-title { font-family: var(--mono); font-size: 10px; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+  .cs-table-wrap { overflow-x: auto; }
+  .cs-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+  .cs-table th { background: var(--accent); color: #fff; padding: 5px 6px; text-align: center; font-weight: 600; font-size: 10px; }
+  .cs-table td { padding: 3px 4px; border: 1px solid var(--grid); text-align: center; }
+  .cs-table input { width: 68px; font-family: var(--mono); font-size: 11px; border: none; background: transparent; text-align: center; padding: 2px 0; }
+  .cs-table input:focus { outline: 1px solid var(--accent); background: #fff; }
+
+  .btn-add-row {
+    margin-top: 6px; font-family: var(--mono); font-size: 10px; padding: 5px 10px;
+    background: transparent; border: 1px solid var(--accent); color: var(--accent);
+    cursor: pointer; letter-spacing: 1px; transition: .2s;
+  }
+  .btn-add-row:hover { background: var(--accent); color: #fff; }
+  .btn-del-row { background: none; border: none; color: var(--accent2); cursor: pointer; font-size: 14px; line-height: 1; }
+
+  .calc-btn {
+    width: 100%; padding: 14px; margin-top: 8px; background: var(--accent); color: #fff;
+    font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 3px;
+    text-transform: uppercase; border: none; cursor: pointer; transition: background .2s;
+  }
+  .calc-btn:hover { background: #0d2f52; }
+
+  .output-panel { padding: 28px 32px; overflow-y: auto; background: var(--bg); }
+  .out-title {
+    font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent);
+    letter-spacing: 3px; text-transform: uppercase; margin-bottom: 20px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .report { display: none; font-family: var(--mono); }
+  .report.show { display: block; }
+
+  .report-header {
+    text-align: center; border: 2px solid var(--ink); padding: 12px 16px;
+    margin-bottom: 20px; background: var(--paper);
+  }
+  .report-header .work-title { font-size: 11px; font-weight: 600; letter-spacing: .5px; line-height: 1.8; text-transform: uppercase; }
+  .report-header .section-name { font-size: 14px; font-weight: 600; margin-top: 8px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; text-decoration: underline; }
+
+  .hyd-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 20px; background: var(--paper); border: 1px solid var(--ink); }
+  .hyd-table tr td { padding: 6px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  .hyd-table .sr { width: 36px; font-weight: 600; color: var(--accent); border-right: 1px solid var(--border); }
+  .hyd-table .param { width: 265px; border-right: 1px solid var(--border); }
+  .hyd-table .val { font-weight: 600; color: var(--ink); }
+  .hyd-table .unit { color: #666; width: 95px; }
+  .hyd-table tr.highlight td { background: #eef4fb; }
+
+  .calc-block { background: var(--paper); border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 14px; border-left: 3px solid var(--accent); }
+  .calc-block h4 { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; font-weight: 600; }
+  .calc-line { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 11px; flex-wrap: wrap; }
+  .calc-line .formula { color: #555; }
+  .calc-line .result { font-weight: 600; color: var(--accent2); background: #fff3f0; padding: 2px 8px; border: 1px solid #f0a090; border-radius: 2px; }
+
+  .manning-wrap { overflow-x: auto; }
+  .manning-wrap table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 10px; min-width: 580px; }
+  .manning-wrap th { background: var(--ink); color: #fff; padding: 4px 6px; font-size: 9.5px; white-space: nowrap; }
+  .manning-wrap td { padding: 3px 5px; border: 1px solid var(--grid); text-align: center; white-space: nowrap; }
+  .manning-wrap tfoot td { font-weight: 600; background: #eef4fb; border-top: 2px solid var(--accent); }
+
+  .obst-table { width: 100%; border-collapse: collapse; font-size: 10.5px; background: var(--paper); margin-bottom: 8px; }
+  .obst-table th { background: var(--ink2); color: #fff; padding: 5px 8px; font-size: 10px; }
+  .obst-table td { padding: 4px 8px; border: 1px solid var(--grid); text-align: center; }
+
+  .warn-box { background: #fff8e6; border: 1px solid #e8c840; border-left: 4px solid #e8c840; padding: 10px 14px; font-size: 11px; color: #7a5a00; margin-bottom: 12px; }
+  .safe-box { background: #eafaf1; border: 1px solid #58c87a; border-left: 4px solid #58c87a; padding: 10px 14px; font-size: 11px; color: #1a6a35; margin-bottom: 12px; font-weight: 600; }
+  .error-box { background: #fff0ee; border: 1px solid var(--accent2); border-left: 4px solid var(--accent2); padding: 12px 16px; font-size: 12px; color: var(--accent2); margin-bottom: 12px; }
+  .out-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; color: #aaa; text-align: center; gap: 12px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .input-panel { position: static; max-height: none; } }
+</style>
+
+<style id="pdfcss">
+.sheet{font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;padding:20px 26px;margin-bottom:18px;border:1px solid #bbb;font-size:12.5px;line-height:1.45;page-break-after:always}
+.sheet h3{text-align:center;font-size:15px;margin:6px 0 10px;font-weight:700}
+.sheet p{margin:5px 0}.sheet .c{text-align:center}
+.sheet table{border-collapse:collapse;width:100%;font-family:inherit}
+.sheet .pt th,.sheet .pt td{border:1px solid #000;padding:4px 7px;font-size:11.5px;text-align:center;font-weight:400}
+.sheet .pt th{font-weight:700;background:#f2f2f2}.sheet .pt td.d{text-align:left}
+.sheet .sig{display:flex;justify-content:space-between;margin-top:60px;font-weight:700;font-size:12px}
+@media print{.sheet{border:0;padding:0;margin:0}@page{size:A4;margin:12mm}body{background:#fff}}
+</style>
+<style id="viewcss">
+#report .printsheets{display:none}
+#report.preview .printsheets{display:block}
+#report.preview .screenview{display:none}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="logo">HydroCalc</div>
+    <div class="sub">Bridge · Hydraulic &amp; Structure Analysis (IRC:78 Scour + Grip Check)</div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="input-panel" id="inputPanel">
+    <div class="panel-title">▸ Input Data (No Silent Defaults)</div>
+
+    <div style="display:flex;gap:6px;margin-bottom:14px;">
+      <button class="btn-add-row" style="flex:1;padding:8px;background:#eef4fb;font-weight:600;" onclick="loadSample1()" title="Maralwadi Km 12/000 (Hydraulic-Bridge No.1)">⤓ SAMPLE 1</button>
+      <button class="btn-add-row" style="padding:8px;" onclick="clearAllInputs()">✕ CLEAR</button>
+    </div>
+
+    <div class="section-group">
+      <h3>Basic Parameters (Required)</h3>
+      <div class="field-row"><label>Name of Work / Bridge ID</label><input type="text" id="workName" placeholder="e.g. MDR-53 Km 12/000" style="text-align:left"><span class="unit"></span></div>
+      <div class="field-row"><label>Catchment Area (M)</label><input type="number" id="catArea" placeholder="5.376" step="0.001"><span class="unit">sq.km</span></div>
+      <div class="field-row"><label>Skew Angle (θ)</label><input type="number" id="skewAngle" placeholder="0" step="0.1"><span class="unit">deg</span></div>
+    </div>
+
+    <div class="section-group">
+      <h3>Rational Formula (Optional – IRC 13-2004)</h3>
+      <div class="field-row"><label>Catchment Length (L)</label><input type="number" id="ratL" placeholder="optional" step="0.01"><span class="unit">km</span></div>
+      <div class="field-row"><label>Fall in Level (H)</label><input type="number" id="ratH" placeholder="optional" step="0.1"><span class="unit">m</span></div>
+      <div class="field-row"><label>1-Hr Rainfall (I₀)</label><input type="number" id="ratI0" placeholder="optional" step="0.1"><span class="unit">cm</span></div>
+      <div class="field-row"><label>Intensity Factor (f)</label><input type="number" id="ratF" placeholder="optional" step="0.01"><span class="unit">–</span></div>
+      <div class="field-row"><label>Runoff Coeff. (P)</label><input type="number" id="ratP" placeholder="optional" step="0.01"><span class="unit">–</span></div>
+    </div>
+
+    <div class="section-group">
+      <h3>L-Section of River (Hydraulic Gradient)</h3>
+      <div class="cs-table-wrap">
+        <table class="cs-table" id="lsecTable">
+          <thead><tr><th>U/S Dist</th><th>U/S R.L.</th><th>D/S Dist</th><th>D/S R.L.</th><th></th></tr></thead>
+          <tbody id="lsecBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-add-row" onclick="addLsecRow()">+ Add Row</button>
+    </div>
+
+    <div class="section-group">
+      <h3>Existing Cross-Section (at Crossing)</h3>
+      <div class="cs-table-wrap">
+        <table class="cs-table" id="existCSTable">
+          <thead><tr><th>Chainage (m)</th><th>G.L. (R.L.)</th><th></th></tr></thead>
+          <tbody id="existCSBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-add-row" onclick="addExistCSRow()">+ Add Row</button>
+    </div>
+
+    <div class="section-group">
+      <h3>Define Cross-Section (Gorge C/S)</h3>
+      <div class="cs-table-wrap">
+        <table class="cs-table" id="defCSTable">
+          <thead><tr><th>Chainage (m)</th><th>G.L. (R.L.)</th><th></th></tr></thead>
+          <tbody id="defCSBody"></tbody>
+        </table>
+      </div>
+      <button class="btn-add-row" onclick="addDefCSRow()">+ Add Row</button>
+    </div>
+
+    <div class="section-group">
+      <h3>Manning's Roughness (n) &amp; Compartment Split</h3>
+      <div class="field-row"><label>n – Left Bank (Role L)</label><input type="number" id="nBank" placeholder="0.035" step="0.001"><span class="unit">–</span></div>
+      <div class="field-row"><label>n – Bed/Gorge (Role B)</label><input type="number" id="nBed" placeholder="0.045" step="0.001"><span class="unit">–</span></div>
+      <div class="field-row"><label>n – Right Bank (Role R)</label><input type="number" id="nBank3" placeholder="0.035" step="0.001"><span class="unit">–</span></div>
+      <div class="field-row"><label>Left Split Chainage (L→B)</label><input type="number" id="splitLeft" placeholder="optional" step="0.1"><span class="unit">m</span></div>
+      <div class="field-row"><label>Right Split Chainage (B→R)</label><input type="number" id="splitRight" placeholder="optional" step="0.1"><span class="unit">m</span></div>
+    </div>
+
+    <div class="section-group">
+      <h3>Discharge, Scour &amp; Observed Levels</h3>
+      <div class="field-row"><label>Dickens constant C</label><input type="number" id="dickC" placeholder="12" step="0.1"><span class="unit">–</span></div>
+      <div class="field-row"><label>Inglis: K / B</label><input type="number" id="inglisK" placeholder="125" step="0.1"><input type="number" id="inglisB" placeholder="10" step="0.1"></div>
+      <div class="field-row"><label>Modified Inglis: K / B</label><input type="number" id="modK" placeholder="70" step="0.1"><input type="number" id="modB" placeholder="10" step="0.1"></div>
+      <div class="field-row"><label>Silt Factor (Ksf / f)</label><input type="number" id="siltF" placeholder="1.00" step="0.05"><span class="unit">–</span></div>
+      <div class="field-row"><label>IRC Regime Coeff. C</label><input type="number" id="ircC" placeholder="4.8" step="0.05"><span class="unit">–</span></div>
+      <div class="field-row"><label>Tally Tolerance (±)</label><input type="number" id="tallyTol" placeholder="2" step="0.5"><span class="unit">%</span></div>
+      <div class="field-row"><label>Q at OFL (% of HFL Q)</label><input type="number" id="oflPct" placeholder="18" step="0.5"><span class="unit">%</span></div>
+      <div class="field-row"><label>Observed MIHFL @ Define</label><input type="number" id="obsHFL" placeholder="auto" step="0.001"><span class="unit">R.L.</span></div>
+      <div class="field-row"><label>Observed OFL @ Define</label><input type="number" id="obsOFL" placeholder="auto" step="0.001"><span class="unit">R.L.</span></div>
+      <div class="field-row"><label>Define C/S Location</label>
+        <select id="csLoc" style="text-align:center;">
+          <option value="US">U/S of Axis</option>
+          <option value="DS">D/S of Axis</option>
+        </select>
+        <input type="number" id="csDist" placeholder="0" step="1">
+      </div>
+    </div>
+
+    <div class="section-group">
+      <h3>Bridge Geometry, Scour Grip &amp; Levels (Required)</h3>
+      <div class="field-row"><label>No. of Spans</label><input type="number" id="numSpans" placeholder="2" step="1"><span class="unit">Nos</span></div>
+      <div class="field-row"><label>Span Length (C/C)</label><input type="number" id="spanLen" placeholder="10.0" step="0.1"><span class="unit">m</span></div>
+      <div class="field-row"><label>Pier Top / Bot Width (w)</label><input type="number" id="pierTopW" placeholder="0.90" step="0.01"><input type="number" id="pierBotW" placeholder="0.90" step="0.001"></div>
+      <div class="field-row"><label>Pier Length along Flow (L)</label><input type="number" id="pierLen" placeholder="6.80" step="0.01"><span class="unit">m</span></div>
+      <div class="field-row"><label>Abutment Top / Bot Width</label><input type="number" id="abutTopW" placeholder="0.90" step="0.01"><input type="number" id="abutBotW" placeholder="1.19" step="0.001"></div>
+      <div class="field-row"><label>Slab Thickness (Avg)</label><input type="number" id="slabThk" placeholder="0.790" step="0.005"><span class="unit">m</span></div>
+      <div class="field-row"><label>Wearing Coat</label><input type="number" id="wearCoat" placeholder="0.075" step="0.005"><span class="unit">m</span></div>
+      <div class="field-row"><label>Vertical Clearance</label><input type="number" id="vClear" placeholder="0.90" step="0.05"><span class="unit">m</span></div>
+      <div class="field-row"><label>Adopted Afflux (blank=calc)</label><input type="number" id="adoptedAfflux" placeholder="calc" step="0.01"><span class="unit">m</span></div>
+      <div class="field-row"><label>Foundation Depth below LBL</label><input type="number" id="foundDepth" placeholder="2.00" step="0.001"><span class="unit">m</span></div>
+      <div class="field-row"><label>Grip below Max Scour (IRC:78)</label><input type="number" id="gripLen" placeholder="1.20" step="0.05"><span class="unit">m</span></div>
+      <div class="field-row"><label>G.L. @ Abutment (for Return)</label><input type="number" id="glAbut" placeholder="99.200" step="0.001"><span class="unit">R.L.</span></div>
+      <div style="font-size:10px;color:var(--accent2);font-weight:600;margin:10px 0 6px;letter-spacing:1px;">APPROACH OBSTRUCTION (optional — blank = 0)</div>
+      <div class="field-row"><label>Left approach: width / depth</label><input type="number" id="appWL" placeholder="0.00" step="0.01"><input type="number" id="appDL" placeholder="0.000" step="0.001"></div>
+      <div class="field-row"><label>Right approach: width / depth</label><input type="number" id="appWR" placeholder="0.00" step="0.01"><input type="number" id="appDR" placeholder="0.000" step="0.001"></div>
+      <div style="font-size:10px;color:#666;margin-bottom:6px;">Obstructed Q = width × depth × velocity of Left (Role L) / Right (Role R) compartment, as per department sheet.</div>
+      <label class="chk-row">
+        <input type="checkbox" id="chkSkewCos" checked>
+        <span>Apply cos(θ) to normal waterway &amp; scour Qb</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="chkSkewPier">
+        <span>Skew pier projection (w·cosθ + L·sinθ) — keep OFF if piers are aligned with flow</span>
+      </label>
+      <label class="chk-row">
+        <input type="checkbox" id="chkSkewAbut">
+        <span>Skew abutment width projection (w_abut / cosθ)</span>
+      </label>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">▶ CALCULATE</button>
+  </aside>
+
+  <main class="output-panel">
+    <div class="out-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>▸ Hydraulic &amp; Structure Design Report</span>
+      <span style="display:flex;gap:8px;">
+        <button onclick="togglePreview()" id="viewBtn" style="display:none;font-family:var(--mono);font-size:10px;padding:6px 14px;background:var(--accent);color:#fff;border:none;cursor:pointer;letter-spacing:1px;">👁 PRINT PREVIEW</button>
+        <button onclick="printReport()" id="printBtn" style="display:none;font-family:var(--mono);font-size:10px;padding:6px 14px;background:var(--accent2);color:#fff;border:none;cursor:pointer;letter-spacing:1px;">⬇ PRINT / PDF</button>
+      </span>
+    </div>
+
+    <div class="out-placeholder" id="placeholder">
+      <p>Enter bridge hydraulic inputs (or click <b>"SAMPLE 1"</b>) and press <b>CALCULATE</b></p>
+    </div>
+
+    <div class="report" id="report"></div>
+  </main>
+</div>
+
+<script>
+function scrollToInput() {
+  document.getElementById('inputPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function makeCSRow(ch, gl, tbody) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="number" value="${ch}" step="0.001"></td><td><input type="number" value="${gl}" step="0.001"></td><td><button class="btn-del-row" onclick="delRow(this)">×</button></td>`;
+  tbody.appendChild(tr);
+}
+function addLsecRow(uC='', uR='', dC='', dR='') {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="number" value="${uC}"></td><td><input type="number" value="${uR}" step="0.001"></td><td><input type="number" value="${dC}"></td><td><input type="number" value="${dR}" step="0.001"></td><td><button class="btn-del-row" onclick="delRow(this)">×</button></td>`;
+  document.getElementById('lsecBody').appendChild(tr);
+}
+function addExistCSRow() { makeCSRow('', '', document.getElementById('existCSBody')); }
+function addDefCSRow() { makeCSRow('', '', document.getElementById('defCSBody')); }
+function delRow(btn) { btn.closest('tr').remove(); }
+
+function readCSTable(tbodyId) {
+  const rows = document.querySelectorAll(`#${tbodyId} tr`);
+  const pts = [];
+  rows.forEach(r => {
+    const inputs = r.querySelectorAll('input');
+    const ch = parseFloat(inputs[0].value);
+    const gl = parseFloat(inputs[1].value);
+    if (!isNaN(ch) && !isNaN(gl)) pts.push({ ch, gl });
+  });
+  return pts;
+}
+
+function readLsecTable() {
+  const rows = document.querySelectorAll('#lsecBody tr');
+  const pts = [];
+  rows.forEach(r => {
+    const inputs = r.querySelectorAll('input');
+    const usC = parseFloat(inputs[0].value), usRL = parseFloat(inputs[1].value);
+    const dsC = parseFloat(inputs[2].value), dsRL = parseFloat(inputs[3].value);
+    if (!isNaN(usC) && !isNaN(usRL) && !isNaN(dsC) && !isNaN(dsRL)) pts.push({ usC, usRL, dsC, dsRL });
+  });
+  return pts;
+}
+
+function segGeom(p, pn, level) {
+  const len = Math.abs(pn.ch - p.ch);
+  const h1 = Math.max(0, level - p.gl);
+  const h2 = Math.max(0, level - pn.gl);
+  const diffGL = Math.abs(h2 - h1);
+  let ar = 0, wp = 0, wetLen = 0;
+  if (h1 > 0 || h2 > 0) {
+    ar = ((h1 + h2) / 2) * len;
+    wp = Math.hypot(len, diffGL);
+    wetLen = len;
+  }
+  return { d1: h1, d2: h2, len, diffGL, ar, wp, wetLen, mean: len > 0 ? ar / len : 0 };
+}
+
+function resolveSplitIndex(pts, targetCh, fromStart) {
+  if (!isFinite(targetCh) || pts.length < 2) return -1;
+  if (fromStart) {
+    const exact = pts.findIndex(p => Math.abs(p.ch - targetCh) < 1e-6);
+    if (exact !== -1) return exact;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if ((pts[i].ch <= targetCh && pts[i+1].ch >= targetCh) || (pts[i].ch >= targetCh && pts[i+1].ch <= targetCh)) {
+        const t = (targetCh - pts[i].ch) / ((pts[i+1].ch - pts[i].ch) || 1);
+        pts.splice(i + 1, 0, { ch: targetCh, gl: pts[i].gl + t * (pts[i+1].gl - pts[i].gl) });
+        return i + 1;
+      }
+    }
+  } else {
+    for (let i = pts.length - 1; i >= 0; i--) {
+      if (Math.abs(pts[i].ch - targetCh) < 1e-6) return i;
+    }
+    for (let i = pts.length - 2; i >= 0; i--) {
+      if ((pts[i].ch <= targetCh && pts[i+1].ch >= targetCh) || (pts[i].ch >= targetCh && pts[i+1].ch <= targetCh)) {
+        const t = (targetCh - pts[i].ch) / ((pts[i+1].ch - pts[i].ch) || 1);
+        pts.splice(i + 1, 0, { ch: targetCh, gl: pts[i].gl + t * (pts[i+1].gl - pts[i].gl) });
+        return i + 1;
+      }
+    }
+  }
+  return -1;
+}
+
+function buildComps(rawPts, spL, spR, nL, nB, nR) {
+  const pts = rawPts.map(p => ({ ch: p.ch, gl: p.gl }));
+  const hasL = isFinite(spL), hasR = isFinite(spR);
+  if (!hasL && !hasR) {
+    return [{ role: 'B', name: 'Whole Section (Role B)', n: nB, pts }];
+  }
+
+  let idxL = hasL ? resolveSplitIndex(pts, spL, true) : -1;
+  let idxR = hasR ? resolveSplitIndex(pts, spR, false) : -1;
+
+  if (idxL !== -1 && idxR !== -1 && idxR < idxL) {
+    const tmp = idxL; idxL = idxR; idxR = tmp;
+  }
+
+  const comps = [];
+  if (idxL > 0 && idxR > idxL) {
+    comps.push({ role: 'L', name: 'No.1 Left Bank (Role L)', n: nL, pts: pts.slice(0, idxL + 1) });
+    comps.push({ role: 'B', name: 'No.2 Gorge/Bed (Role B)', n: nB, pts: pts.slice(idxL, idxR + 1) });
+    comps.push({ role: 'R', name: 'No.3 Right Bank (Role R)', n: nR, pts: pts.slice(idxR) });
+  } else if (idxL > 0) {
+    comps.push({ role: 'L', name: 'No.1 Left Bank (Role L)', n: nL, pts: pts.slice(0, idxL + 1) });
+    comps.push({ role: 'B', name: 'No.2 Gorge/Bed (Role B)', n: nB, pts: pts.slice(idxL) });
+  } else if (idxR > 0) {
+    comps.push({ role: 'B', name: 'No.1 Gorge/Bed (Role B)', n: nB, pts: pts.slice(0, idxR + 1) });
+    comps.push({ role: 'R', name: 'No.2 Right Bank (Role R)', n: nR, pts: pts.slice(idxR) });
+  } else {
+    comps.push({ role: 'B', name: 'Whole Section (Role B)', n: nB, pts });
+  }
+  return comps.filter(c => c.pts.length >= 2);
+}
+
+function evalComp(pts, n, level, s) {
+  const rows = [];
+  let totalLen = 0, totalArea = 0, totalWP = 0, wetW = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const g = segGeom(pts[i], pts[i + 1], level);
+    rows.push({ ch: pts[i].ch, gl: pts[i].gl, d1: g.d1, mean: g.mean, len: g.len, ar: g.ar, diffGL: g.diffGL, wp: g.wp });
+    totalLen += g.len; totalArea += g.ar; totalWP += g.wp; wetW += g.wetLen;
+  }
+  rows.push({ ch: pts[pts.length-1].ch, gl: pts[pts.length-1].gl, d1: Math.max(0, level - pts[pts.length-1].gl), isLast: true });
+  const R = totalWP > 0 ? totalArea / totalWP : 0;
+  const V = R > 0 ? (1 / n) * Math.pow(R, 2 / 3) * Math.sqrt(s) : 0;
+  return { rows, totalLen, totalArea, totalWP, wetW, R, V, Q: totalArea * V };
+}
+
+function evalSection(comps, level, s) {
+  const res = comps.map(c => Object.assign({ role: c.role, name: c.name, n: c.n, pts: c.pts }, evalComp(c.pts, c.n, level, s)));
+  const vs = res.filter(r => r.V > 0).map(r => r.V);
+  return {
+    comps: res,
+    Q: res.reduce((a, r) => a + r.Q, 0),
+    A: res.reduce((a, r) => a + r.totalArea, 0),
+    W: res.reduce((a, r) => a + r.wetW, 0),
+    Vmax: vs.length ? Math.max(...vs) : 0
+  };
+}
+
+function solveLevel(comps, s, target, lo, hi) {
+  if (evalSection(comps, hi, s).Q < target) return hi;
+  let a = lo, b = hi;
+  for (let i = 0; i < 100; i++) {
+    const m = (a + b) / 2;
+    if (evalSection(comps, m, s).Q < target) a = m; else b = m;
+    if (b - a < 1e-7) break;
+  }
+  return (a + b) / 2;
+}
+
+const r3 = x => Math.round(x * 1000) / 1000;
+function readOpt(id) { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; }
+function setV(id, v) { document.getElementById(id).value = v; }
+
+function clearAllInputs() {
+  document.querySelectorAll('.input-panel input[type="text"], .input-panel input[type="number"]').forEach(el => el.value = '');
+  document.getElementById('lsecBody').innerHTML = '';
+  document.getElementById('existCSBody').innerHTML = '';
+  document.getElementById('defCSBody').innerHTML = '';
+  for (let i = 0; i < 3; i++) addLsecRow();
+  for (let i = 0; i < 5; i++) { addExistCSRow(); addDefCSRow(); }
+  document.getElementById('report').classList.remove('show');
+  document.getElementById('placeholder').style.display = 'flex';
+  document.getElementById('viewBtn').style.display = 'none';
+  document.getElementById('printBtn').style.display = 'none';
+}
+
+function loadSample1() {
+  setV('workName', 'Construction of Bridge on Dabi Indapwaddi Jalalpur Maralwadi Mandva Road MDR-53 Km 12/000 Near Maralwadi Village Tq. Parli, Dist. Beed');
+  setV('catArea', '5.376'); setV('skewAngle', '30');
+  setV('ratL', '3.20'); setV('ratH', '10.0'); setV('ratI0', '4.00'); setV('ratF', '0.69'); setV('ratP', '0.70');
+  setV('nBank', '0.035'); setV('nBed', '0.045'); setV('nBank3', '0.035');
+  setV('splitLeft', '9'); setV('splitRight', '10');
+  setV('dickC', '12'); setV('inglisK', '125'); setV('inglisB', '10'); setV('modK', '70'); setV('modB', '10');
+  setV('siltF', '1.00'); setV('ircC', '4.8'); setV('tallyTol', '2'); setV('oflPct', '18');
+  setV('obsHFL', '100.400'); setV('obsOFL', '');
+  setV('csLoc', 'US'); setV('csDist', '50');
+  setV('numSpans', '2'); setV('spanLen', '10.0');
+  setV('pierTopW', '0.90'); setV('pierBotW', '0.90'); setV('pierLen', '6.80');
+  setV('abutTopW', '0.90'); setV('abutBotW', '1.19');
+  setV('slabThk', '0.790'); setV('wearCoat', '0.075'); setV('vClear', '0.90');
+  setV('adoptedAfflux', ''); setV('foundDepth', '3.916'); setV('gripLen', '1.20'); setV('glAbut', '99.200');
+  setV('appWL', '2.50'); setV('appDL', '0.100'); setV('appWR', '5.00'); setV('appDR', '0.190');
+  document.getElementById('chkSkewCos').checked = true;
+  document.getElementById('chkSkewPier').checked = false;
+  document.getElementById('chkSkewAbut').checked = false;
+
+  const lb = document.getElementById('lsecBody'); lb.innerHTML = '';
+  [[200,99.850,0,98.200],[150,99.450,50,97.700],[100,99.050,100,97.200],[50,98.650,150,97.000],[0,98.200,200,96.400]].forEach(r => addLsecRow(...r));
+
+  const eb = document.getElementById('existCSBody'); eb.innerHTML = '';
+  [[-12,100.80],[-9,99.58],[-5,98.80],[0,98.65],[5,98.76],[10,99.51],[12,100.90]].forEach(([c,g]) => makeCSRow(c,g,eb));
+
+  const db = document.getElementById('defCSBody'); db.innerHTML = '';
+  [[40,101.350],[30,101.100],[20,100.750],[15,100.300],[9,99.580],[7,98.800],[5,98.710],[2,98.670],[0,98.650],[3,98.690],[5,98.760],[8,98.850],[10,99.510],[15,99.760],[20,100.210],[30,100.880],[40,101.630]].forEach(([c,g]) => makeCSRow(c,g,db));
+}
+
+function compBlockHtml(sec, level, levelName, s) {
+  let h = '';
+  sec.comps.forEach((c, idx) => {
+    h += `<div style="margin-bottom:14px;">
+      <div class="comp-title">COMPARTMENT ${c.name} &nbsp;|&nbsp; n = ${c.n} &nbsp;|&nbsp; S = ${s.toFixed(5)}</div>
+      <div class="manning-wrap"><table>
+        <thead><tr><th>CH.</th><th>BED LVL</th><th>${levelName}</th><th>DEPTH</th><th>MEAN</th><th>LENGTH</th><th>AREA</th><th>DIFF G.L.</th><th>W.P.</th></tr></thead>
+        <tbody>${c.rows.map(r => r.isLast
+          ? `<tr><td>${r.ch.toFixed(2)}</td><td>${r.gl.toFixed(3)}</td><td>${level.toFixed(3)}</td><td>${r.d1.toFixed(3)}</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>`
+          : `<tr><td>${r.ch.toFixed(2)}</td><td>${r.gl.toFixed(3)}</td><td>${level.toFixed(3)}</td><td>${r.d1.toFixed(3)}</td><td>${r.mean.toFixed(3)}</td><td>${r.len.toFixed(2)}</td><td>${r.ar.toFixed(3)}</td><td>${r.diffGL.toFixed(3)}</td><td>${r.wp.toFixed(3)}</td></tr>`
+        ).join('')}</tbody>
+        <tfoot><tr><td colspan="5" style="text-align:right">TOTAL</td><td>${c.totalLen.toFixed(2)}</td><td>${c.totalArea.toFixed(3)}</td><td></td><td>${c.totalWP.toFixed(3)}</td></tr></tfoot>
+      </table></div>
+      <div class="calc-line"><span class="formula">R = A / P = ${c.totalArea.toFixed(3)} / ${c.totalWP.toFixed(3)}</span><span class="result">= ${c.R.toFixed(3)} m</span></div>
+      <div class="calc-line"><span class="formula">V${idx+1} = 1/n × R^(2/3) × S^(1/2)</span><span class="result">= ${c.V.toFixed(3)} m/s</span></div>
+      <div class="calc-line"><span class="formula">Q${idx+1} = A${idx+1} × V${idx+1} = ${c.totalArea.toFixed(3)} × ${c.V.toFixed(3)}</span><span class="result">= ${c.Q.toFixed(3)} Cumecs</span></div>
+    </div>`;
+  });
+  return h;
+}
+
+function drawCSGraph(pts, hfl, lbl, ofl, title) {
+  if (!pts || pts.length < 2) return '';
+  const width = 560, height = 190, PAD = { top: 26, right: 65, bottom: 30, left: 50 };
+  const W = width - PAD.left - PAD.right, H = height - PAD.top - PAD.bottom;
+  const xs = [0];
+  for (let i = 1; i < pts.length; i++) xs.push(xs[i-1] + Math.abs(pts[i].ch - pts[i-1].ch));
+  const maxX = xs[xs.length - 1] || 1;
+  const gls = pts.map(p => p.gl);
+  const minGL = Math.min(...gls) - 0.3, maxGL = Math.max(...gls, hfl ? hfl + 0.5 : 0) + 0.4;
+  const xS = i => PAD.left + (xs[i] / maxX) * W;
+  const yS = gl => PAD.top + H - ((gl - minGL) / (maxGL - minGL || 1)) * H;
+
+  const gPts = pts.map((p, i) => `${xS(i).toFixed(1)},${yS(p.gl).toFixed(1)}`).join(' ');
+  const fillPts = gPts + ` ${xS(pts.length-1).toFixed(1)},${(PAD.top+H).toFixed(1)} ${PAD.left},${(PAD.top+H).toFixed(1)}`;
+  let wPoly = '';
+  if (hfl) {
+    const wPts = pts.map((p, i) => `${xS(i).toFixed(1)},${yS(Math.min(p.gl, hfl)).toFixed(1)}`).join(' ')
+      + ` ${xS(pts.length-1).toFixed(1)},${yS(hfl).toFixed(1)} ${PAD.left},${yS(hfl).toFixed(1)}`;
+    wPoly = `<polygon points="${wPts}" fill="#a8d4f5" fill-opacity="0.55"/>`;
+  }
+  let lines = '';
+  if (hfl) lines += `<line x1="${PAD.left}" y1="${yS(hfl).toFixed(1)}" x2="${PAD.left+W}" y2="${yS(hfl).toFixed(1)}" stroke="#1a5fa0" stroke-width="1.3"/><text x="${PAD.left+W+4}" y="${yS(hfl)+3}" font-size="8" fill="#1a5fa0">HFL ${hfl.toFixed(3)}</text>`;
+  if (ofl) lines += `<line x1="${PAD.left}" y1="${yS(ofl).toFixed(1)}" x2="${PAD.left+W}" y2="${yS(ofl).toFixed(1)}" stroke="#d05000" stroke-width="1.1" stroke-dasharray="4,3"/><text x="${PAD.left+W+4}" y="${yS(ofl)+3}" font-size="8" fill="#d05000">OFL ${ofl.toFixed(3)}</text>`;
+  let xLbl = pts.map((p, i) => (i % Math.ceil(pts.length/8) === 0 || i === pts.length-1) ? `<text x="${xS(i).toFixed(1)}" y="${PAD.top+H+13}" text-anchor="middle" font-size="7.5" fill="#444">${p.ch}</text>` : '').join('');
+
+  return `<svg viewBox="0 0 ${width} ${height}" style="width:100%;max-width:${width}px;background:#fdfcf9;border:1px solid #c8c0b0;display:block;margin:8px 0;">
+    <text x="${width/2}" y="14" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1a4a7a">${title}</text>
+    <polygon points="${fillPts}" fill="#c8b89a" fill-opacity="0.4"/>
+    ${wPoly}${lines}
+    <polyline points="${gPts}" fill="none" stroke="#3a2a14" stroke-width="1.7"/>
+    ${xLbl}
+    <text x="${PAD.left-6}" y="${yS(minGL+0.3)+3}" text-anchor="end" font-size="7.5" fill="#444">LBL ${(minGL+0.3).toFixed(2)}</text>
+  </svg>`;
+}
+
+function showErrors(errors) {
+  document.getElementById('placeholder').style.display = 'none';
+  const rep = document.getElementById('report');
+  rep.innerHTML = `<div class="error-box">
+    <b>⚠ Missing or Invalid Required Inputs (No Silent Defaults Used):</b><br><br>
+    ${errors.map(e => `• ${e}`).join('<br>')}
+  </div>`;
+  rep.classList.add('show');
+  document.getElementById('viewBtn').style.display = 'none';
+  document.getElementById('printBtn').style.display = 'none';
+}
+
+function calculate() {
+  const missing = [];
+  const errors = [];
+  const notices = [];
+
+  function reqNum(id, label) {
+    const v = parseFloat(document.getElementById(id).value);
+    if (isNaN(v)) { missing.push(label); return NaN; }
+    return v;
+  }
+
+  const workName = document.getElementById('workName').value.trim();
+  if (!workName) missing.push('Name of Work / Bridge ID');
+
+  const CA         = reqNum('catArea', 'Catchment Area (M)');
+  const skew       = reqNum('skewAngle', 'Skew Angle (enter 0 for Right Angle)');
+  const nBank      = reqNum('nBank', 'Manning n – Left Bank (Role L)');
+  const nBed       = reqNum('nBed', 'Manning n – Bed/Gorge (Role B)');
+  const nBank3     = reqNum('nBank3', 'Manning n – Right Bank (Role R)');
+  const dickC      = reqNum('dickC', 'Dickens Constant C');
+  const inK        = reqNum('inglisK', 'Inglis K');
+  const inB        = reqNum('inglisB', 'Inglis B');
+  const mdK        = reqNum('modK', 'Modified Inglis K');
+  const mdB        = reqNum('modB', 'Modified Inglis B');
+  const Ksf        = reqNum('siltF', 'Silt Factor (Ksf / f)');
+  const ircC       = reqNum('ircC', 'IRC Regime Coeff. C');
+  const tol        = reqNum('tallyTol', 'Tally Tolerance (± %)');
+  const oflPct     = reqNum('oflPct', 'Q at OFL (% of HFL Q)');
+  const csDist     = reqNum('csDist', 'Define C/S Distance from Axis (enter 0 if at crossing)');
+  const numSpans   = parseInt(document.getElementById('numSpans').value);
+  if (isNaN(numSpans) || numSpans < 1) missing.push('No. of Spans (must be ≥ 1)');
+  const spanLen    = reqNum('spanLen', 'Span Length (C/C)');
+  const pierTopW   = reqNum('pierTopW', 'Pier Top Width');
+  const pierBotW   = reqNum('pierBotW', 'Pier Bottom Width');
+  const pierLen    = reqNum('pierLen', 'Pier Length along Flow (L)');
+  const abutTopW   = reqNum('abutTopW', 'Abutment Top Width');
+  const abutBotW   = reqNum('abutBotW', 'Abutment Bottom Width');
+  const slabThk    = reqNum('slabThk', 'Slab Thickness (Avg)');
+  const wearCoat   = reqNum('wearCoat', 'Wearing Coat');
+  const vClear     = reqNum('vClear', 'Vertical Clearance');
+  const foundDepth = reqNum('foundDepth', 'Foundation Depth below LBL');
+  const gripLen    = reqNum('gripLen', 'Grip Length below Max Scour (IRC:78)');
+  const glAbut     = reqNum('glAbut', 'G.L. @ Abutment (for Return Length)');
+
+  const lsecPts = readLsecTable();
+  const existCS = readCSTable('existCSBody');
+  const defCS   = readCSTable('defCSBody');
+
+  if (CA <= 0) errors.push('Catchment Area must be greater than 0.');
+  if (Math.abs(skew) >= 85) errors.push('Skew Angle must be less than 85°.');
+  if (gripLen < 0) errors.push('Grip Length cannot be negative.');
+  if (lsecPts.length < 1) errors.push('L-Section: at least 1 valid row is required.');
+  if (defCS.length < 4) errors.push('Define Cross-Section: at least 4 valid points are required.');
+  if (existCS.length < 3) errors.push('Existing Cross-Section (at Crossing): at least 3 valid points are required.');
+
+  lsecPts.forEach((p, i) => {
+    if ((p.usC + p.dsC) <= 0 || (p.usRL - p.dsRL) <= 0) {
+      errors.push(`L-Section row ${i+1}: Fall (U/S RL − D/S RL) and Length (U/S Dist + D/S Dist) must be positive.`);
+    }
+  });
+
+  if (missing.length || errors.length) {
+    showErrors([...missing.map(m => `Required field empty: <b>${m}</b>`), ...errors]);
+    return;
+  }
+
+  const rad = (skew * Math.PI) / 180;
+  const cosTheta = Math.cos(rad);
+  const sinTheta = Math.abs(Math.sin(rad));
+  const applySkewCos  = document.getElementById('chkSkewCos').checked;
+  const applySkewPier = document.getElementById('chkSkewPier').checked;
+  const applySkewAbut = document.getElementById('chkSkewAbut').checked;
+  const skewFactor = applySkewCos ? cosTheta : 1.0;
+
+  // 1. Hydraulic Gradient
+  const gradRows = lsecPts.map((p, i) => {
+    const fall = p.usRL - p.dsRL;
+    const length = p.usC + p.dsC;
+    return { sr: i + 1, usC: p.usC, usRL: p.usRL, dsC: p.dsC, dsRL: p.dsRL, fall, length, g: fall / length };
+  });
+  const hydGrad = Math.round((gradRows.reduce((a, r) => a + r.g, 0) / gradRows.length) * 100000) / 100000;
+  const s = hydGrad;
+
+  // 2. Empirical & Rational Discharges
+  const Qdick = dickC * Math.pow(CA, 0.75);
+  const Qing  = (inK * CA) / Math.sqrt(CA + inB);
+  const Qmod  = (mdK * CA) / Math.sqrt(CA + mdB);
+
+  const ratL = readOpt('ratL'), ratH = readOpt('ratH'), ratI0 = readOpt('ratI0'), ratF = readOpt('ratF'), ratP = readOpt('ratP');
+  const hasRational = (ratL !== null && ratH !== null && ratI0 !== null && ratF !== null && ratP !== null && ratH > 0);
+  let tc = 0, Qrat = 0;
+  if (hasRational) {
+    tc = Math.pow((0.87 * Math.pow(ratL, 3)) / ratH, 0.385);
+    Qrat = (CA * 100) * ratI0 * ((0.056 * ratF * ratP) / (tc + 1));
+  }
+
+  // 3. Manning's Discharge at Define C/S
+  const spL = parseFloat(document.getElementById('splitLeft').value);
+  const spR = parseFloat(document.getElementById('splitRight').value);
+  if (!isFinite(spL) && isFinite(spR)) {
+    notices.push('Left split chainage is blank while Right split is set — Left bank is included inside Gorge/Bed (Role B, n = ' + nBed + ').');
+  }
+
+  const defLBL = Math.min(...defCS.map(p => p.gl));
+  const existLBL = Math.min(...existCS.map(p => p.gl));
+  const compsDef = buildComps(defCS, spL, spR, nBank, nBed, nBank3);
+
+  const obsHFL = readOpt('obsHFL');
+  const hflDef = obsHFL !== null ? obsHFL : r3(solveLevel(compsDef, s, Qmod, defLBL, Math.max(...defCS.map(p => p.gl)) + 15));
+  if (hflDef <= defLBL) { showErrors(['Observed MIHFL must be higher than Define C/S L.B.L.']); return; }
+
+  const secDef = evalSection(compsDef, hflDef, s);
+  const Qm = secDef.Q;
+  const pctDiff = ((Qm - Qmod) / Qmod) * 100;
+  const hflTallied = Math.abs(pctDiff) <= tol;
+
+  const obsOFL = readOpt('obsOFL');
+  const oflDef = obsOFL !== null ? obsOFL : r3(solveLevel(compsDef, s, Qm * (oflPct / 100), defLBL, hflDef));
+  const secOflDef = evalSection(compsDef, oflDef, s);
+  const oflSharePct = (secOflDef.Q / Qm) * 100;
+
+  const csLoc = document.getElementById('csLoc').value;
+  const hflEx = csLoc === 'US' ? (hflDef - s * csDist) : (hflDef + s * csDist);
+  const oflEx = csLoc === 'US' ? (oflDef - s * csDist) : (oflDef + s * csDist);
+
+  // 4. Linear Waterway
+  const Vmax = secDef.Vmax || 0.001;
+  const Vmean = Qm / (secDef.A || 1);
+  const floodDepth = hflDef - defLBL;
+  const LwMean = Qm / (floodDepth * Vmean);
+  const LwMax  = Qm / (floodDepth * Vmax);
+  const Wirc   = ircC * Math.sqrt(Qm);
+  const ww_along = numSpans * spanLen;
+  const ww_normal = ww_along * skewFactor;
+
+  // 5. Role-Safe Compartment Lookup & Skew Widths
+  const compL = secDef.comps.find(c => c.role === 'L') || null;
+  const compB = secDef.comps.find(c => c.role === 'B') || secDef.comps[0];
+  const compR = secDef.comps.find(c => c.role === 'R') || null;
+
+  const numPiers = Math.max(0, numSpans - 1);
+  const appWL = readOpt('appWL') || 0, appDL = readOpt('appDL') || 0;
+  const appWR = readOpt('appWR') || 0, appDR = readOpt('appDR') || 0;
+  if (appWL < 0 || appDL < 0 || appWR < 0 || appDR < 0) { showErrors(['Approach obstruction width / depth cannot be negative.']); return; }
+  if ((appWL > 0 || appDL > 0) && !compL) notices.push('Left approach obstruction entered but no Left Bank compartment (Role L) exists — it is ignored. Enter the Left split chainage.');
+  if ((appWR > 0 || appDR > 0) && !compR) notices.push('Right approach obstruction entered but no Right Bank compartment (Role R) exists — it is ignored. Enter the Right split chainage.');
+
+  const dLeft  = compL ? Math.max(0, hflDef - compL.pts[compL.pts.length - 1].gl) : floodDepth;
+  const dRight = compR ? Math.max(0, hflDef - compR.pts[0].gl) : floodDepth;
+  const dPier  = floodDepth;
+
+  const vLeft  = compL ? compL.V : Vmean;
+  const vBed   = compB ? compB.V : Vmax;
+  const vRight = compR ? compR.V : Vmean;
+
+  const avgPierW = (pierTopW + pierBotW) / 2;
+  const effPierW = (applySkewPier && skew !== 0) ? (avgPierW * cosTheta + pierLen * sinTheta) : avgPierW;
+
+  const avgAbutW = (abutTopW + abutBotW) / 2;
+  const effAbutW = (applySkewAbut && skew !== 0) ? (avgAbutW / cosTheta) : avgAbutW;
+
+  const qObstAbutL = effAbutW * dLeft * vLeft;
+  const qObstPier  = numPiers * effPierW * dPier * vBed;
+  const qObstAbutR = effAbutW * dRight * vRight;
+  const appObstL = compL ? appWL * appDL * vLeft : 0;
+  const appObstR = compR ? appWR * appDR * vRight : 0;
+  const qObstructed = appObstL + appObstR + qObstAbutL + qObstPier + qObstAbutR;
+  const qPassing = Math.max(0.1, Qm - qObstructed);
+  const pctObst = (qObstructed / Qm) * 100;
+  const obstSafe = pctObst < 30;
+
+  // Molesworth Afflux
+  const affluxCalc = ((Vmean * Vmean) / 17.86 + 0.0153) * (Math.pow(Qm / qPassing, 2) - 1);
+  const adoptedAfflux = readOpt('adoptedAfflux');
+  const affluxUsed = adoptedAfflux !== null ? adoptedAfflux : Math.round(affluxCalc * 100) / 100;
+
+  // 6. RTL & Return Length
+  const soffitLvl = hflEx + affluxUsed + vClear;
+  const rtlEx = soffitLvl + slabThk + wearCoat;
+  const retLenCalc = 1.50 * (rtlEx - glAbut) + 1.00;
+
+  // 7. IRC:78 Scour Depth + Grip Length Check (Separate Abutment & Pier)
+  const effectiveWW = Math.max(0.1, ww_normal);
+  const Qb = Qm / effectiveWW;
+  const Dsm = 1.34 * Math.pow((Qb * Qb) / Ksf, 1 / 3);
+  const scourLevelMean = hflEx - Dsm;
+  const scourLevelAbut = hflEx - (1.27 * Dsm);
+  const scourLevelPier = hflEx - (2.00 * Dsm);
+
+  const reqFoundAbut = scourLevelAbut - gripLen;
+  const reqFoundPier = scourLevelPier - gripLen;
+  const foundLevel = existLBL - foundDepth;
+
+  const abutSafe = foundLevel <= reqFoundAbut;
+  const pierSafe = numPiers === 0 ? true : (foundLevel <= reqFoundPier);
+  const overallScourSafe = abutSafe && pierSafe;
+
+  const F = (v, d) => Number(v).toFixed(d);
+  let html = `<div class="screenview">
+  <div class="report-header">
+    <div class="work-title">${workName}</div>
+    <div class="section-name">HYDRAULICS CALCULATIONS &amp; IRC:78 DESIGN SUMMARY</div>
+  </div>
+
+  ${notices.map(n => `<div class="warn-box">ℹ ${n}</div>`).join('')}
+  ${!hflTallied ? `<div class="warn-box">⚠ Manning's Q (${F(Qm, 2)}) and Modified Inglis Q (${F(Qmod, 2)}) differ by ${F(pctDiff, 2)}% (exceeds ±${tol}% tolerance).</div>` : ''}
+  ${!abutSafe ? `<div class="error-box">✗ ABUTMENT SCOUR UNSAFE: Proposed Foundation (${F(foundLevel, 3)} m) is above IRC:78 Abutment Max Scour + Grip (${F(reqFoundAbut, 3)} m). Deepen foundation by ${F(foundLevel - reqFoundAbut, 2)} m!</div>` : ''}
+  ${numPiers > 0 && !pierSafe ? `<div class="error-box">✗ PIER SCOUR UNSAFE: Proposed Foundation (${F(foundLevel, 3)} m) is above IRC:78 Pier Max Scour + Grip (${F(reqFoundPier, 3)} m). Deepen pier foundation by ${F(foundLevel - reqFoundPier, 2)} m!</div>` : ''}
+
+  <table class="hyd-table">
+    <tr><td class="sr">1</td><td class="param">Catchment Area (M)</td><td class="val">${F(CA, 3)}</td><td class="unit">Sqkm</td></tr>
+    <tr><td class="sr">2</td><td class="param">Skew Angle (θ) / cos(θ)</td><td class="val">${F(skew, 1)}° / ${F(cosTheta, 4)}</td><td class="unit">${applySkewCos ? 'APPLIED' : 'OFF'}</td></tr>
+    <tr><td class="sr">3</td><td class="param">Discharge by Dickens Formula</td><td class="val">${F(Qdick, 2)}</td><td class="unit">Cum/Sec</td></tr>
+    <tr><td class="sr">4</td><td class="param">Discharge by Inglis Formula</td><td class="val">${F(Qing, 2)}</td><td class="unit">Cum/Sec</td></tr>
+    <tr class="highlight"><td class="sr">5</td><td class="param">Discharge by Modified Inglis Formula</td><td class="val">${F(Qmod, 2)}</td><td class="unit">Cum/Sec</td></tr>
+    ${hasRational ? `<tr><td class="sr">6</td><td class="param">Discharge by Rational Formula (tc = ${F(tc, 2)} hrs)</td><td class="val">${F(Qrat, 2)}</td><td class="unit">Cum/Sec</td></tr>` : ''}
+    <tr class="highlight"><td class="sr">7</td><td class="param">Discharge by Manning's Formula @ MIHFL</td><td class="val">${F(Qm, 3)} (${pctDiff >= 0 ? '+' : ''}${F(pctDiff, 2)}%)</td><td class="unit">${hflTallied ? 'TALLIED' : 'CHECK'}</td></tr>
+    <tr><td class="sr">8</td><td class="param">Average Hydraulic Gradient (S)</td><td class="val">${F(hydGrad, 5)}</td><td class="unit">–</td></tr>
+    <tr><td class="sr">9</td><td class="param">MIHFL @ Define C/S (${csDist}m ${csLoc}) / @ Crossing</td><td class="val">${F(hflDef, 3)} / ${F(hflEx, 3)}</td><td class="unit">M</td></tr>
+    <tr><td class="sr">10</td><td class="param">O.F.L. @ Define C/S / @ Crossing (${F(oflSharePct, 1)}% of Q)</td><td class="val">${F(oflDef, 3)} / ${F(oflEx, 3)}</td><td class="unit">M</td></tr>
+    <tr><td class="sr">11</td><td class="param">Waterway Along Bridge / Normal (L·cosθ)</td><td class="val">${F(ww_along, 2)} m / ${F(ww_normal, 2)} m</td><td class="unit">M</td></tr>
+    <tr><td class="sr">12</td><td class="param">% Obstruction @ MIHFL / Afflux (Molesworth)</td><td class="val">${F(pctObst, 2)}% / ${F(affluxUsed, 2)} m</td><td class="unit">${obstSafe ? 'SAFE' : 'CHECK'}</td></tr>
+    <tr class="highlight"><td class="sr">13</td><td class="param">Soffit Level / Proposed R.T.L.</td><td class="val">${F(soffitLvl, 3)} / ${F(rtlEx, 3)}</td><td class="unit">M</td></tr>
+    <tr><td class="sr">14</td><td class="param">Mean Scour (Dsm) / Mean Scour Level (HFL − Dsm)</td><td class="val">${F(Dsm, 2)} m / ${F(scourLevelMean, 3)}</td><td class="unit">M</td></tr>
+    <tr><td class="sr">15</td><td class="param">Abutment Max Scour (1.27·Dsm) / Req. Found (−${F(gripLen, 2)}m grip)</td><td class="val">${F(scourLevelAbut, 3)} / ${F(reqFoundAbut, 3)}</td><td class="unit">${abutSafe ? '✔ SAFE' : '✗ UNSAFE'}</td></tr>
+    <tr><td class="sr">16</td><td class="param">Pier Max Scour (2.00·Dsm) / Req. Found (−${F(gripLen, 2)}m grip)</td><td class="val">${numPiers > 0 ? F(scourLevelPier, 3) + ' / ' + F(reqFoundPier, 3) : 'N/A (Single Span)'}</td><td class="unit">${numPiers > 0 ? (pierSafe ? '✔ SAFE' : '✗ UNSAFE') : '–'}</td></tr>
+    <tr class="highlight"><td class="sr">17</td><td class="param">Proposed Foundation Level (LBL − ${F(foundDepth, 2)} m)</td><td class="val">${F(foundLevel, 3)}</td><td class="unit">${overallScourSafe ? 'ALL SAFE' : 'REVISE'}</td></tr>
+    <tr><td class="sr">18</td><td class="param">Required Solid Return Length</td><td class="val">${F(retLenCalc, 2)} m (Provide ${Math.ceil(retLenCalc)}.00 m)</td><td class="unit">M</td></tr>
+  </table>
+
+  <div class="calc-block">
+    <h4>Manning's Discharge @ MIHFL (${F(hflDef, 3)} M)</h4>
+    ${compBlockHtml(secDef, hflDef, 'MIHFL', s)}
+    <div class="calc-line" style="border-top:1px solid #ccc;padding-top:6px;">
+      <span class="formula">Total Q = ${secDef.comps.map((_, i) => 'Q' + (i+1)).join(' + ')} = ${secDef.comps.map(c => F(c.Q, 3)).join(' + ')}</span>
+      <span class="result">= ${F(Qm, 3)} Cum/Sec</span>
+    </div>
+    ${drawCSGraph(defCS, hflDef, defLBL, oflDef, 'Define Cross-Section @ ' + csDist + 'm ' + csLoc)}
+  </div>
+
+  <div class="calc-block">
+    <h4>Obstruction (Role-Mapped) &amp; Molesworth Afflux Calculations</h4>
+    <table class="obst-table">
+      <thead><tr><th>Component</th><th>Role</th><th>Eff. Width (m)</th><th>Depth (m)</th><th>Velocity (m/s)</th><th>Obstructed Q (Cum/s)</th></tr></thead>
+      <tbody>
+        ${appObstL > 0 ? `<tr><td>Left Bank Approach (Role L)</td><td>L</td><td>${F(appWL, 2)}</td><td>${F(appDL, 3)}</td><td>${F(vLeft, 3)}</td><td>${F(appObstL, 2)}</td></tr>` : ''}
+        ${appObstR > 0 ? `<tr><td>Right Bank Approach (Role R)</td><td>R</td><td>${F(appWR, 2)}</td><td>${F(appDR, 3)}</td><td>${F(vRight, 3)}</td><td>${F(appObstR, 2)}</td></tr>` : ''}
+        <tr><td>Abutment Left ${applySkewAbut && skew !== 0 ? '[w/cosθ]' : ''}</td><td>L / B</td><td>${F(effAbutW, 3)}</td><td>${F(dLeft, 3)}</td><td>${F(vLeft, 3)}</td><td>${F(qObstAbutL, 2)}</td></tr>
+        <tr><td>Pier (${numPiers} No) ${applySkewPier && skew !== 0 ? '[w·cosθ + L·sinθ]' : ''}</td><td>B</td><td>${F(effPierW, 3)}</td><td>${F(dPier, 3)}</td><td>${F(vBed, 3)}</td><td>${F(qObstPier, 2)}</td></tr>
+        <tr><td>Abutment Right ${applySkewAbut && skew !== 0 ? '[w/cosθ]' : ''}</td><td>R / B</td><td>${F(effAbutW, 3)}</td><td>${F(dRight, 3)}</td><td>${F(vRight, 3)}</td><td>${F(qObstAbutR, 2)}</td></tr>
+        <tr style="font-weight:600;background:#eef4fb;"><td colspan="5">Total Obstructed Discharge</td><td>${F(qObstructed, 2)} Cum/Sec</td></tr>
+      </tbody>
+    </table>
+    <div class="calc-line"><span class="formula">% Obstruction = (${F(qObstructed, 2)} / ${F(Qm, 3)}) × 100</span><span class="result">= ${F(pctObst, 2)} % (${obstSafe ? '< 30% Safe' : 'Exceeds 30%!'})</span></div>
+    <div class="calc-line"><span class="formula">Afflux = (Vm²/17.86 + 0.0153) × ((Q/q)² − 1) where Vm = ${F(Vmean, 2)}, q = ${F(qPassing, 3)}</span><span class="result">= ${F(affluxCalc, 2)} m</span></div>
+    ${!obstSafe ? `<button onclick="scrollToInput()" style="margin-top:8px;padding:6px 14px;background:#c8392b;color:#fff;border:none;cursor:pointer;">↑ Revise Geometry in Input Panel</button>` : ''}
+  </div>
+
+  <div class="calc-block">
+    <h4>RTL, IRC:78 Scour Depth (+ Grip Check) &amp; Return Wall Length Workings</h4>
+    <div class="calc-line"><span class="formula">1) Soffit Level = HFL(Crossing) ${F(hflEx, 3)} + Afflux ${F(affluxUsed, 2)} + Clearance ${F(vClear, 2)}</span><span class="result">= ${F(soffitLvl, 3)} M</span></div>
+    <div class="calc-line"><span class="formula">2) Proposed RTL = Soffit ${F(soffitLvl, 3)} + Slab ${F(slabThk, 3)} + W.Coat ${F(wearCoat, 3)}</span><span class="result">= ${F(rtlEx, 3)} M</span></div>
+    <div class="calc-line"><span class="formula">3) Effective Normal Waterway = ${F(ww_along, 2)} × ${applySkewCos ? 'cos(' + skew + '°) ' + F(cosTheta, 4) : '1.0000'}</span><span class="result">= ${F(effectiveWW, 2)} M</span></div>
+    <div class="calc-line"><span class="formula">4) Discharge per unit width Qb = Q / L_eff = ${F(Qm, 3)} / ${F(effectiveWW, 2)}</span><span class="result">= ${F(Qb, 2)} Cum/s/m</span></div>
+    <div class="calc-line"><span class="formula">5) Mean Scour Depth Dsm = 1.34 × (Qb² / Ksf)^(1/3) = 1.34 × (${F(Qb, 2)}² / ${F(Ksf, 2)})^(1/3)</span><span class="result">= ${F(Dsm, 2)} m</span></div>
+    <div class="calc-line"><span class="formula">6) Abutment Max Scour (1.27·Dsm = ${F(1.27*Dsm, 2)} m): Scour RL = ${F(scourLevelAbut, 3)} M | With ${F(gripLen, 2)} m grip → Req. Found ≤ <b>${F(reqFoundAbut, 3)} M</b> (${abutSafe ? 'SAFE' : 'UNSAFE'})</span></div>
+    ${numPiers > 0 ? `<div class="calc-line"><span class="formula">7) Pier Max Scour (2.00·Dsm = ${F(2.00*Dsm, 2)} m): Scour RL = ${F(scourLevelPier, 3)} M | With ${F(gripLen, 2)} m grip → Req. Found ≤ <b>${F(reqFoundPier, 3)} M</b> (${pierSafe ? 'SAFE' : 'UNSAFE'})</span></div>` : ''}
+    <div class="calc-line"><span class="formula">8) Solid Return Length = 1.50 × (RTL ${F(rtlEx, 3)} − GL ${F(glAbut, 3)}) + 1.00</span><span class="result">= ${F(retLenCalc, 2)} m (Provide ${Math.ceil(retLenCalc)}.00 m)</span></div>
+  </div>
+  </div>`;
+
+  html += `<div class="printsheets">
+    <div class="sheet">
+      <h3>HYDRAULICS CALCULATIONS</h3>
+      <p class="c"><b>Name of Work: ${workName}</b></p>
+      <table class="pt">
+        <thead><tr><th>Sr.</th><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="d">Catchment Area</td><td>${F(CA, 3)}</td><td>Sqkm</td></tr>
+          <tr><td>2</td><td class="d">Skew Angle (θ) / cos(θ)</td><td>${F(skew, 1)}° / ${F(cosTheta, 4)}</td><td>–</td></tr>
+          <tr><td>3</td><td class="d">Discharge by Modified Inglis Formula</td><td>${F(Qmod, 2)}</td><td>Cum/Sec</td></tr>
+          <tr><td>4</td><td class="d">Discharge by Manning's Formula @ MIHFL</td><td>${F(Qm, 3)}</td><td>Cum/Sec</td></tr>
+          <tr><td>5</td><td class="d">Hydraulic Gradient</td><td>${F(hydGrad, 5)}</td><td>–</td></tr>
+          <tr><td>6</td><td class="d">MIHFL @ Define C/S / @ Crossing</td><td>${F(hflDef, 3)} / ${F(hflEx, 3)}</td><td>M</td></tr>
+          <tr><td>7</td><td class="d">Waterway Along / Normal (cosθ)</td><td>${F(ww_along, 2)} / ${F(ww_normal, 2)}</td><td>M</td></tr>
+          <tr><td>8</td><td class="d">% Obstruction / Afflux (Molesworth)</td><td>${F(pctObst, 2)}% / ${F(affluxUsed, 2)} m</td><td>–</td></tr>
+          <tr><td>9</td><td class="d">Proposed R.T.L. / Mean Scour Level</td><td>${F(rtlEx, 3)} / ${F(scourLevelMean, 3)}</td><td>M</td></tr>
+          <tr><td>10</td><td class="d">IRC:78 Req. Founding (Abut / Pier with ${F(gripLen, 2)}m grip)</td><td>${F(reqFoundAbut, 3)} / ${numPiers > 0 ? F(reqFoundPier, 3) : 'N/A'}</td><td>M</td></tr>
+          <tr><td>11</td><td class="d">Adopted Founding Level / Solid Return Length</td><td>${F(foundLevel, 3)} M / ${Math.ceil(retLenCalc)}.00 m</td><td>–</td></tr>
+        </tbody>
+      </table>
+      <div class="sig"><div>SECTIONAL ENGINEER<br>P.W. SUB DIVISION</div><div>SUB-DIVISIONAL ENGINEER<br>P.W. SUB DIVISION</div></div>
+    </div>
+  </div>`;
+
+  document.getElementById('placeholder').style.display = 'none';
+  const rep = document.getElementById('report');
+  rep.innerHTML = html;
+  rep.classList.add('show');
+  rep.classList.remove('preview');
+  document.getElementById('viewBtn').style.display = 'inline-block';
+  document.getElementById('printBtn').style.display = 'inline-block';
+}
+
+function togglePreview() {
+  const rep = document.getElementById('report');
+  const on = rep.classList.toggle('preview');
+  document.getElementById('viewBtn').textContent = on ? '↩ SCREEN VIEW' : '👁 PRINT PREVIEW';
+}
+
+function printReport() {
+  const ps = document.querySelector('#report .printsheets');
+  if (!ps) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Hydraulic Report</title><style>${document.getElementById('pdfcss').textContent}</style></head><body>${ps.innerHTML}</body></html>`);
+  w.document.close();
+  setTimeout(() => w.print(), 500);
+}
+
+clearAllInputs();
+</script>
+</body>
+</html>
